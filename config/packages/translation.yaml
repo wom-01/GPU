@@ -1,4 +1,4 @@
 framework:
     default_locale: en
     translator:
-        fallbacks: ['en']
+        fallbacks: ['cn', 'en']

@@ -30,7 +30,7 @@ class PterodactylApplicationService
 
         $applicationCredentials = new Credentials(
             $this->getApiUrl(),
-            $this->settingService->getSetting(SettingEnum::PTERODACTYL_API_KEY->value),
+            $this->getRequiredSetting(SettingEnum::PTERODACTYL_API_KEY),
         );
         $this->pterodactylAdapter->setCredentials($applicationCredentials);
         $this->applicationCachedAdapter = $this->pterodactylAdapter;
@@ -46,7 +46,8 @@ class PterodactylApplicationService
 
         $userCredentials = new Credentials(
             $this->getApiUrl(),
-            $user->getPterodactylUserApiKey(),
+            $user->getPterodactylUserApiKey()
+                ?: throw new \RuntimeException('当前用户未配置翼龙 API 密钥。'),
         );
         $this->pterodactylClientAdapter->setCredentials($userCredentials);
         $this->clientCachedAdapters[$user->getId()] = $this->pterodactylClientAdapter;
@@ -56,7 +57,17 @@ class PterodactylApplicationService
 
     private function getApiUrl(): string
     {
-        return $this->settingService
-            ->getSetting(SettingEnum::PTERODACTYL_PANEL_URL->value);
+        return $this->getRequiredSetting(SettingEnum::PTERODACTYL_PANEL_URL);
+    }
+
+    private function getRequiredSetting(SettingEnum $setting): string
+    {
+        $value = $this->settingService->getSetting($setting->value);
+
+        if (empty($value)) {
+            throw new \RuntimeException(sprintf('系统未配置 %s。', $setting->value));
+        }
+
+        return $value;
     }
 }

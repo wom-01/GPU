@@ -16,6 +16,7 @@ use App\Core\Service\Pterodactyl\PterodactylRedirectService;
 use App\Core\Service\Tab\ServerTabRegistry;
 use App\Core\Service\Server\ServerDataService;
 use App\Core\Service\Server\ServerService;
+use App\Core\Service\DockerGpuManageClient;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +34,10 @@ class ServerController extends AbstractController
         ServerService $serverService,
     ): Response
     {
+        if ($request->attributes->get('_route') === 'servers') {
+            return $this->redirectToRoute('panel', ['routeName' => 'servers']);
+        }
+
         $this->checkPermission(PermissionEnum::ACCESS_MY_SERVERS);
 
         $this->dispatchSimpleEvent(ServersListAccessedEvent::class, $request);
@@ -71,8 +76,17 @@ class ServerController extends AbstractController
         ServerTabRegistry $serverTabRegistry,
         PterodactylRedirectService $pterodactylRedirectService,
         LoggerInterface $logger,
+        DockerGpuManageClient $dockerGpuManageClient,
     ): Response
     {
+        if ($request->attributes->get('_route') === 'server') {
+            return $this->redirectToRoute('panel', array_filter([
+                'routeName' => 'server',
+                'id' => $request->query->get('id'),
+                'page' => $request->query->get('page'),
+            ]));
+        }
+
         $this->checkPermission();
 
         $serverId = $request->get('id');
@@ -90,6 +104,14 @@ class ServerController extends AbstractController
         $server = current($serverRepository->findBy(['pterodactylServerIdentifier' => $serverId]));
         if (empty($server) || !empty($server->getDeletedAt())) {
             throw $this->createNotFoundException();
+        }
+
+        if ($dockerGpuManageClient->isEnabled()) {
+            $order = $dockerGpuManageClient->getOrder($server->getPterodactylServerId());
+            return $this->render('panel/server/gpu_server.html.twig', [
+                'server' => $server,
+                'order' => $order,
+            ]);
         }
 
         $this->dispatchDataEvent(

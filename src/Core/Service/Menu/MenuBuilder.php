@@ -106,6 +106,7 @@ class MenuBuilder
 
         // My Account (always visible for authenticated users)
         $mainItems[] = MenuItem::subMenu($this->translator->trans('pteroca.crud.menu.my_account'), 'fa fa-user')->setSubItems([
+            MenuItem::linkToRoute('实名认证', 'fa fa-user-shield', 'identity_verification_page'),
             MenuItem::linkToCrud($this->translator->trans('pteroca.crud.menu.payments'), 'fa fa-money', UserPayment::class),
             MenuItem::linkToCrud($this->translator->trans('pteroca.crud.menu.account_settings'), 'fa fa-user-cog', UserAccount::class),
         ]);
@@ -160,6 +161,14 @@ class MenuBuilder
         $settingsSubmenu = $this->buildSettingsSubmenu($settingsUrlGenerator);
         if ($settingsSubmenu !== null) {
             $adminItems[] = $settingsSubmenu;
+        }
+
+        if ($this->security->isGranted(PermissionEnum::ACCESS_SETTINGS_SECURITY->value)) {
+            $adminItems[] = MenuItem::linkToRoute(
+                '实名认证配置',
+                'fa fa-id-card',
+                'admin_identity_settings'
+            );
         }
 
         // Themes submenu

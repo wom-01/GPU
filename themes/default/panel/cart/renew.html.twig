@@ -317,6 +317,8 @@
         const unitTranslations = {
             minutes: '{{ 'pteroca.product.minutes'|trans }}',
             hours: '{{ 'pteroca.product.hours'|trans }}',
+            months: '{{ 'pteroca.product.months'|trans }}',
+            years: '{{ 'pteroca.product.years'|trans }}',
             days: '{{ 'pteroca.product.days'|trans }}',
         },
             currentUserBalance = parseFloat('{{ app.user.balance }}'),
@@ -417,6 +419,12 @@
                         break;
                     case 'hours':
                         endDate.setHours(startDate.getHours() + value);
+                        break;
+                    case 'months':
+                        endDate.setMonth(startDate.getMonth() + value);
+                        break;
+                    case 'years':
+                        endDate.setFullYear(startDate.getFullYear() + value);
                         break;
                     case 'minutes':
                         endDate.setMinutes(startDate.getMinutes() + value);

@@ -32,6 +32,7 @@ use App\Core\Service\Mailer\BoughtConfirmationEmailService;
 use App\Core\Service\Product\ProductPriceCalculatorService;
 use App\Core\Service\Pterodactyl\PterodactylApplicationService;
 use App\Core\Service\SettingService;
+use App\Core\Service\DockerGpuManageClient;
 use App\Core\Service\Voucher\VoucherPaymentService;
 use DateTime;
 use Exception;
@@ -55,6 +56,7 @@ class CreateServerService extends AbstractActionServerService
         TranslatorInterface $translator,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly SettingService $settingService,
+        private readonly DockerGpuManageClient $dockerGpuManageClient,
         UserRepository $userRepository,
         ProductPriceCalculatorService $productPriceCalculatorService,
         LoggerInterface $logger,
@@ -112,7 +114,33 @@ class CreateServerService extends AbstractActionServerService
             throw new Exception($this->translator->trans('pteroca.store.server_creation_blocked'));
         }
 
-        $createdPterodactylServer = $this->createPterodactylServer($product, $eggId, $serverName, $user, $slots, $selectedNodeId, $userVariables);
+        $dgmOrder = null;
+        if ($this->dockerGpuManageClient->isEnabled()) {
+            $selectedPrice = $product->getPrices()->filter(fn($price) => $price->getId() === $priceId)->first();
+            $hours = match ($selectedPrice->getUnit()->value) {
+                'days' => $selectedPrice->getValue() * 24,
+                'months' => $selectedPrice->getValue() * 24 * 30,
+                'years' => $selectedPrice->getValue() * 24 * 365,
+                'minutes' => max(1, (int) ceil($selectedPrice->getValue() / 60)),
+                default => $selectedPrice->getValue(),
+            };
+            $dgmOrder = $this->dockerGpuManageClient->createOrder([
+                'externalId' => sprintf('pteroca-%d-%s', $user->getId(), bin2hex(random_bytes(6))),
+                'specId' => $product->getNest(),
+                'customerName' => trim($user->getName() . ' ' . $user->getSurname()),
+                'phone' => $user->getEmail(),
+                'email' => $user->getEmail(),
+                'rentalHours' => $hours,
+                'remark' => $serverName,
+            ]);
+            $createdPterodactylServer = new PterodactylServer([
+                'id' => (int) $dgmOrder['ID'],
+                'identifier' => (string) $dgmOrder['orderNo'],
+                'name' => $serverName,
+            ]);
+        } else {
+            $createdPterodactylServer = $this->createPterodactylServer($product, $eggId, $serverName, $user, $slots, $selectedNodeId, $userVariables);
+        }
 
         $createdOnPterodactylEvent = new ServerCreatedOnPterodactylEvent(
             $user->getId(),
@@ -192,7 +220,7 @@ class CreateServerService extends AbstractActionServerService
                 $createdEntityServer,
                 $product,
                 $priceId,
-                $this->getPterodactylAccountLogin($user),
+                $this->dockerGpuManageClient->isEnabled() ? $user->getEmail() : $this->getPterodactylAccountLogin($user),
             );
         } catch (Exception $e) {
             $emailError = 'pteroca.email.creation_not_sent_misconfigured';

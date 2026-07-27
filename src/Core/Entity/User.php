@@ -60,6 +60,15 @@ class User extends AbstractEntity implements UserInterface
     #[ORM\Column(type: 'boolean')]
     private bool $isBlocked = false;
 
+    #[ORM\Column(type: 'string', length: 20, options: ['default' => 'unverified'])]
+    private string $realNameStatus = 'unverified';
+
+    #[ORM\Column(type: 'string', length: 128, nullable: true)]
+    private ?string $realNameCertifyId = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?DateTimeInterface $realNameVerifiedAt = null;
+
     #[ORM\Column(type: "string", length: 255, nullable: true)]
     private ?string $avatarPath = null;
 
@@ -249,6 +258,44 @@ class User extends AbstractEntity implements UserInterface
         $this->isBlocked = $isBlocked;
 
         return $this;
+    }
+
+    public function getRealNameStatus(): string
+    {
+        return $this->realNameStatus;
+    }
+
+    public function setRealNameStatus(string $realNameStatus): static
+    {
+        $this->realNameStatus = $realNameStatus;
+        return $this;
+    }
+
+    public function getRealNameCertifyId(): ?string
+    {
+        return $this->realNameCertifyId;
+    }
+
+    public function setRealNameCertifyId(?string $realNameCertifyId): static
+    {
+        $this->realNameCertifyId = $realNameCertifyId;
+        return $this;
+    }
+
+    public function getRealNameVerifiedAt(): ?DateTimeInterface
+    {
+        return $this->realNameVerifiedAt;
+    }
+
+    public function setRealNameVerifiedAt(?DateTimeInterface $realNameVerifiedAt): static
+    {
+        $this->realNameVerifiedAt = $realNameVerifiedAt;
+        return $this;
+    }
+
+    public function isRealNameVerified(): bool
+    {
+        return $this->realNameStatus === 'verified';
     }
 
     public function getAvatarPath(): ?string

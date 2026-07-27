@@ -104,7 +104,7 @@ class BalanceController extends AbstractController
         return $this->renderWithEvent(ViewNameEnum::BALANCE_RECHARGE, 'panel/wallet/recharge.html.twig', $viewData, $request);
     }
 
-    #[Route('/wallet/{provider}/success', name: 'payment_callback_success', requirements: ['provider' => '[a-z]+'])]
+    #[Route('/wallet/{provider}/success', name: 'payment_callback_success', requirements: ['provider' => '[a-z_]+'])]
     public function paymentSuccess(Request $request, string $provider): Response
     {
         $this->checkPermission(PermissionEnum::ACCESS_WALLET);
@@ -139,7 +139,7 @@ class BalanceController extends AbstractController
         return $this->redirectToRechargeBalance();
     }
 
-    #[Route('/wallet/{provider}/cancel', name: 'payment_callback_cancel', requirements: ['provider' => '[a-z]+'])]
+    #[Route('/wallet/{provider}/cancel', name: 'payment_callback_cancel', requirements: ['provider' => '[a-z_]+'])]
     public function paymentCancel(Request $request, string $provider): Response
     {
         $this->checkPermission(PermissionEnum::ACCESS_WALLET);

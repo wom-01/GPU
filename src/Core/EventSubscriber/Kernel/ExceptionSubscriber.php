@@ -7,6 +7,7 @@ use App\Core\Service\Template\CurrentThemeService;
 use App\Core\Service\Template\TemplateContextManager;
 use App\Core\Service\Template\TemplateService;
 use Exception;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -26,6 +27,7 @@ readonly class ExceptionSubscriber
         private KernelInterface        $kernel,
         private TelemetryService       $telemetryService,
         private TemplateContextManager $contextManager,
+        private LoggerInterface        $logger,
     ) {
     }
 
@@ -43,6 +45,10 @@ readonly class ExceptionSubscriber
         $statusCode = $exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : 500;
 
         if ($statusCode === 500) {
+            $this->logger->error('Unhandled application exception', [
+                'exception' => $exception,
+                'request_uri' => $event->getRequest()->getUri(),
+            ]);
             $this->telemetryService->send500ErrorEvent($exception, $event->getRequest());
         }
 

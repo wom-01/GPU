@@ -20,6 +20,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 readonly class UserService
 {
+    private const GPU_STORE_MODE = true;
+
     public function __construct(
         private UserPasswordHasherInterface    $passwordHasher,
         private PterodactylApplicationService  $pterodactylApplicationService,
@@ -42,6 +44,10 @@ readonly class UserService
         if ($plainPassword) {
             $hashedPassword = $this->passwordHasher->hashPassword($user, $plainPassword);
             $user->setPassword($hashedPassword);
+        }
+
+        if (self::GPU_STORE_MODE) {
+            return;
         }
 
         try {

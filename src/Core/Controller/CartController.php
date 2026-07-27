@@ -10,6 +10,7 @@ use App\Core\Enum\ViewNameEnum;
 use App\Core\Enum\PermissionEnum;
 use App\Core\Service\StoreService;
 use App\Core\Service\SettingService;
+use App\Core\Service\Identity\AliyunRealNameService;
 use App\Core\Form\Cart\ServerOrderType;
 use App\Core\Form\Cart\ServerRenewType;
 use App\Core\Repository\UserRepository;
@@ -194,9 +195,14 @@ class CartController extends AbstractController
     }
 
     #[Route('/cart/configure', name: 'cart_configure')]
-    public function configure(Request $request): Response
+    public function configure(Request $request, AliyunRealNameService $realNameService): Response
     {
         $this->denyAccessUnlessGranted(PermissionEnum::ACCESS_SHOP->value);
+
+        if ($realNameService->isEnabled() && !$this->getUser()->isRealNameVerified()) {
+            $this->addFlash('warning', '订购 GPU 前请先完成实名认证。');
+            return $this->redirectToRoute('panel', ['routeName' => 'identity_verification_page']);
+        }
 
         $product = $this->getProductByRequest($request);
 
@@ -319,9 +325,15 @@ class CartController extends AbstractController
     public function buy(
         Request $request,
         CreateServerService $createServerService,
+        AliyunRealNameService $realNameService,
     ): Response
     {
         $this->denyAccessUnlessGranted(PermissionEnum::PURCHASE_SERVER->value);
+
+        if ($realNameService->isEnabled() && !$this->getUser()->isRealNameVerified()) {
+            $this->addFlash('warning', '订购 GPU 前请先完成实名认证。');
+            return $this->redirectToRoute('panel', ['routeName' => 'identity_verification_page']);
+        }
 
         try {
             $purchaseToken = $request->request->getString('purchase_token');
@@ -448,7 +460,7 @@ class CartController extends AbstractController
                     'id' => $result['server']->getPterodactylServerIdentifier()
                 ]);
             }
-        } catch (Exception $exception) {
+        } catch (\Throwable $exception) {
             $flashMessage = sprintf(
                 '%s: %s',
                 $this->translator->trans('pteroca.store.error_during_creating_server'),

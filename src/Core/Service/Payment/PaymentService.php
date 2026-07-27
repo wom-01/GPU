@@ -162,6 +162,11 @@ readonly class PaymentService
         if (empty($session)) {
             return $this->translator->trans('pteroca.recharge.payment_not_found');
         }
+
+        if (abs($payment->getAmount() - $session->getAmountTotal()) > 0.01
+            || strtoupper($payment->getCurrency()) !== strtoupper($session->getCurrency())) {
+            return $this->translator->trans('pteroca.recharge.payment_not_found');
+        }
         
         $validatedEvent = new BalancePaymentValidatedEvent(
             $user->getId(),
@@ -171,6 +176,11 @@ readonly class PaymentService
             $session->getPaymentStatus()
         );
         $this->eventDispatcher->dispatch($validatedEvent);
+
+        if ($payment->getStatus() === PaymentStatusEnum::PAID->value
+            && $session->getPaymentStatus() === PaymentStatusEnum::PAID->value) {
+            return null;
+        }
 
         if ($payment->getStatus() === $session->getPaymentStatus()) {
             return $this->translator->trans('pteroca.recharge.payment_already_processed');
@@ -252,6 +262,16 @@ readonly class PaymentService
         $this->eventDispatcher->dispatch($paymentFinalizedEvent);
 
         return null;
+    }
+
+    public function finalizePaymentBySessionId(string $sessionId): ?string
+    {
+        $payment = $this->paymentRepository->findOneBy(['sessionId' => $sessionId]);
+        if ($payment === null) {
+            return $this->translator->trans('pteroca.recharge.payment_not_found');
+        }
+
+        return $this->finalizePayment($payment->getUser(), $sessionId);
     }
 
     public function getUserPayments(UserInterface $user, ?int $limit = null): array

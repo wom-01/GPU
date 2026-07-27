@@ -11,6 +11,8 @@
             hours: '{{ 'pteroca.product.hours'|trans }}',
             per_day: '{{ 'pteroca.product.per_day'|trans }}',
             days: '{{ 'pteroca.product.days'|trans }}',
+            months: '{{ 'pteroca.product.months'|trans }}',
+            years: '{{ 'pteroca.product.years'|trans }}',
         };
 
         document.addEventListener('DOMContentLoaded', function() {
@@ -69,6 +71,14 @@
                     } else {
                         document.querySelector('div[data-type="billingPeriod"] span').textContent = value + ' ' + unitTranslations[unit];
                     }
+                    break;
+                case 'months':
+                    totalMinutes = value * 60 * 24 * 30;
+                    document.querySelector('div[data-type="billingPeriod"] span').textContent = value + ' ' + unitTranslations[unit];
+                    break;
+                case 'years':
+                    totalMinutes = value * 60 * 24 * 365;
+                    document.querySelector('div[data-type="billingPeriod"] span').textContent = value + ' ' + unitTranslations[unit];
                     break;
                 default:
                     console.error('Unsupported unit:', unit);

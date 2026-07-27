@@ -1,0 +1,36 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block title %}| {{ server.serverProduct.name }}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block page_actions %}{% endblock %}
+{% block content_header_wrapper %}{% endblock %}
+
+{% block main %}
+<div class="container py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <div class="text-muted small">GPU 实例</div>
+            <h2 class="mb-1">{{ server.serverProduct.name }}</h2>
+            <div class="text-muted">{{ order.orderNo }}</div>
+        </div>
+        <span class="badge bg-primary fs-6">{{ order.status|upper }}</span>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h5 class="mb-4">连接信息</h5>
+            {% if order.accessIp %}
+                <div class="row g-4">
+                    <div class="col-md-6"><div class="text-muted small">IP 地址</div><div class="fs-5 fw-semibold">{{ order.accessIp }}</div></div>
+                    <div class="col-md-6"><div class="text-muted small">SSH 端口</div><div class="fs-5 fw-semibold">{{ order.sshPort }}</div></div>
+                    <div class="col-md-6"><div class="text-muted small">用户名</div><div class="fs-5 fw-semibold">{{ order.sshUsername }}</div></div>
+                    <div class="col-md-6"><div class="text-muted small">密码</div><div class="fs-5 fw-semibold font-monospace">{{ order.sshPassword }}</div></div>
+                </div>
+            {% else %}
+                <div class="alert alert-info mb-0">GPU 实例正在开通，完成后 IP、端口、用户名和密码会自动显示在这里。</div>
+            {% endif %}
+        </div>
+    </div>
+    <a href="{{ path('servers') }}" class="btn btn-outline-secondary mt-4">返回我的服务</a>
+</div>
+{% endblock %}

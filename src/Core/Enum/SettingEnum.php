@@ -23,6 +23,13 @@ enum SettingEnum: string
     case SHOW_PTERODACTYL_LOGS_IN_SERVER_ACTIVITY = 'show_pterodactyl_logs_in_server_activity';
     case STRIPE_SECRET_KEY = 'stripe_secret_key';
     case STRIPE_PAYMENT_METHODS = 'stripe_payment_methods';
+    case EPAY_URL = 'epay_url';
+    case EPAY_PID = 'epay_pid';
+    case EPAY_KEY = 'epay_key';
+    case ALIYUN_REAL_NAME_ENABLED = 'aliyun_real_name_enabled';
+    case ALIYUN_CLOUDAUTH_ACCESS_KEY_ID = 'aliyun_cloudauth_access_key_id';
+    case ALIYUN_CLOUDAUTH_ACCESS_KEY_SECRET = 'aliyun_cloudauth_access_key_secret';
+    case ALIYUN_CLOUDAUTH_SCENE_ID = 'aliyun_cloudauth_scene_id';
     case INTERNAL_CURRENCY_NAME = 'internal_currency_name';
     case CURRENCY_NAME = 'currency_name';
     case MINIMUM_TOPUP_AMOUNT = 'minimum_topup_amount';

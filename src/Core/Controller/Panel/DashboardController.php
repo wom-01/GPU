@@ -2,9 +2,9 @@
 
 namespace App\Core\Controller\Panel;
 
+use App\Core\Service\Identity\AliyunRealNameService;
 use App\Core\Controller\Panel\Setting\EmailSettingCrudController;
 use App\Core\Controller\Panel\Setting\GeneralSettingCrudController;
-use App\Core\Controller\Panel\Setting\PaymentSettingCrudController;
 use App\Core\Controller\Panel\Setting\PterodactylSettingCrudController;
 use App\Core\Controller\Panel\Setting\SecuritySettingCrudController;
 use App\Core\Controller\Panel\Setting\ThemeSettingCrudController;
@@ -41,6 +41,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Option\ColorScheme;
 use EasyCorp\Bundle\EasyAdminBundle\Config\UserMenu;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -50,6 +51,23 @@ class DashboardController extends AbstractDashboardController
 {
     use GetUserTrait;
     use EventContextTrait;
+
+    private const PAYMENT_SETTINGS = [
+        SettingEnum::INTERNAL_CURRENCY_NAME,
+        SettingEnum::CURRENCY_NAME,
+        SettingEnum::MINIMUM_TOPUP_AMOUNT,
+        SettingEnum::EPAY_URL,
+        SettingEnum::EPAY_PID,
+        SettingEnum::EPAY_KEY,
+        SettingEnum::STRIPE_SECRET_KEY,
+        SettingEnum::STRIPE_PAYMENT_METHODS,
+    ];
+
+    private const IDENTITY_SETTINGS = [
+        SettingEnum::ALIYUN_CLOUDAUTH_ACCESS_KEY_ID,
+        SettingEnum::ALIYUN_CLOUDAUTH_ACCESS_KEY_SECRET,
+        SettingEnum::ALIYUN_CLOUDAUTH_SCENE_ID,
+    ];
 
     public function __construct(
         private readonly TranslatorInterface $translator,
@@ -131,6 +149,114 @@ class DashboardController extends AbstractDashboardController
         $viewEvent = $this->prepareViewDataEvent(ViewNameEnum::DASHBOARD, $viewData, $request);
 
         return $this->render('panel/dashboard/dashboard.html.twig', $viewEvent->getViewData());
+    }
+
+    #[Route('/panel/payment-settings', name: 'admin_payment_settings', methods: ['GET', 'POST'])]
+    #[Route('/admin/payment-settings', name: 'admin_payment_settings_legacy', methods: ['GET', 'POST'])]
+    public function paymentSettings(Request $request): Response
+    {
+        $this->denyAccessUnlessGranted(PermissionEnum::ACCESS_SETTINGS_PAYMENT->value);
+
+        if ($request->isMethod('POST')) {
+            $this->denyAccessUnlessGranted(PermissionEnum::EDIT_SETTINGS_PAYMENT->value);
+
+            if (!$this->isCsrfTokenValid('payment_settings', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException('Invalid CSRF token.');
+            }
+
+            $minimumTopup = (float) $request->request->get(SettingEnum::MINIMUM_TOPUP_AMOUNT->value, 0);
+            if ($minimumTopup <= 0) {
+                $this->addFlash('danger', '最低充值金额必须大于 0。');
+            } else {
+                foreach (self::PAYMENT_SETTINGS as $setting) {
+                    $value = trim((string) $request->request->get($setting->value, ''));
+                    $isSecret = in_array($setting, [SettingEnum::EPAY_KEY, SettingEnum::STRIPE_SECRET_KEY], true);
+
+                    if ($isSecret && $value === '') {
+                        continue;
+                    }
+
+                    $this->settingService->saveSetting($setting->value, $value === '' ? null : $value);
+                }
+
+                $this->addFlash('success', '支付设置已保存。');
+
+                return $this->redirectToRoute('admin_payment_settings');
+            }
+        }
+
+        $settings = [];
+        foreach (self::PAYMENT_SETTINGS as $setting) {
+            $settings[$setting->value] = $this->settingService->getSetting($setting->value);
+        }
+
+        return $this->render('panel/admin/payment_settings.html.twig', [
+            'settings' => $settings,
+            'epayConfigured' => !empty($settings[SettingEnum::EPAY_KEY->value]),
+            'stripeConfigured' => !empty($settings[SettingEnum::STRIPE_SECRET_KEY->value]),
+        ]);
+    }
+
+    #[Route('/panel/identity-verification', name: 'identity_verification_page', methods: ['GET'])]
+    public function identityVerificationPage(AliyunRealNameService $service): Response
+    {
+        return $this->render('panel/account/identity_verification.html.twig', [
+            'verificationEnabled' => $service->isEnabled(),
+            'verificationConfigured' => $service->isConfigured(),
+            'user' => $this->getUser(),
+        ]);
+    }
+
+    #[Route('/panel/identity-settings', name: 'admin_identity_settings', methods: ['GET', 'POST'])]
+    public function identitySettings(Request $request): Response
+    {
+        $this->denyAccessUnlessGranted(PermissionEnum::ACCESS_SETTINGS_SECURITY->value);
+
+        if ($request->isMethod('POST')) {
+            $this->denyAccessUnlessGranted(PermissionEnum::EDIT_SETTINGS_SECURITY->value);
+
+            if (!$this->isCsrfTokenValid('identity_settings', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException('Invalid CSRF token.');
+            }
+
+            $values = [];
+            foreach (self::IDENTITY_SETTINGS as $setting) {
+                $submitted = trim((string) $request->request->get($setting->value, ''));
+                $values[$setting->value] = $submitted !== ''
+                    ? $submitted
+                    : $this->settingService->getSetting($setting->value);
+            }
+
+            $enabled = $request->request->getBoolean(SettingEnum::ALIYUN_REAL_NAME_ENABLED->value);
+            if ($enabled && in_array(null, $values, true)) {
+                $this->addFlash('danger', '请先完整填写 AccessKey ID、AccessKey Secret 和 SceneId，再启用实名认证。');
+            } else {
+                foreach (self::IDENTITY_SETTINGS as $setting) {
+                    $submitted = trim((string) $request->request->get($setting->value, ''));
+                    if ($submitted !== '') {
+                        $this->settingService->saveSetting($setting->value, $submitted);
+                    }
+                }
+                $this->settingService->saveSetting(
+                    SettingEnum::ALIYUN_REAL_NAME_ENABLED->value,
+                    $enabled ? '1' : '0'
+                );
+                $this->addFlash('success', '实名认证设置已保存。');
+                return $this->redirectToRoute('admin_identity_settings');
+            }
+        }
+
+        $settings = [];
+        foreach (self::IDENTITY_SETTINGS as $setting) {
+            $settings[$setting->value] = $this->settingService->getSetting($setting->value);
+        }
+
+        return $this->render('panel/admin/identity_settings.html.twig', [
+            'settings' => $settings,
+            'enabled' => $this->settingService->getSetting(SettingEnum::ALIYUN_REAL_NAME_ENABLED->value) === '1',
+            'accessKeyIdConfigured' => !empty($settings[SettingEnum::ALIYUN_CLOUDAUTH_ACCESS_KEY_ID->value]),
+            'accessKeySecretConfigured' => !empty($settings[SettingEnum::ALIYUN_CLOUDAUTH_ACCESS_KEY_SECRET->value]),
+        ]);
     }
 
     /**
@@ -246,10 +372,13 @@ class DashboardController extends AbstractDashboardController
 
     private function generateSettingsUrl(SettingContextEnum $context): string
     {
+        if ($context === SettingContextEnum::PAYMENT) {
+            return $this->generateUrl('admin_payment_settings');
+        }
+
         $crudFqcn = match ($context) {
             SettingContextEnum::THEME => ThemeSettingCrudController::class,
             SettingContextEnum::SECURITY => SecuritySettingCrudController::class,
-            SettingContextEnum::PAYMENT => PaymentSettingCrudController::class,
             SettingContextEnum::EMAIL => EmailSettingCrudController::class,
             SettingContextEnum::PTERODACTYL => PterodactylSettingCrudController::class,
             default => GeneralSettingCrudController::class,

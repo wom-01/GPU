@@ -365,6 +365,8 @@
             minutes: '{{ 'pteroca.product.minutes'|trans }}',
             hours: '{{ 'pteroca.product.hours'|trans }}',
             days: '{{ 'pteroca.product.days'|trans }}',
+            months: '{{ 'pteroca.product.months'|trans }}',
+            years: '{{ 'pteroca.product.years'|trans }}',
         },
             currentUserBalance = parseFloat('{{ app.user.balance }}'),
             isProductAvailable = {{ isProductAvailable ? 'true' : 'false' }};
@@ -589,6 +591,12 @@
                         break;
                     case 'minutes':
                         endDate.setMinutes(startDate.getMinutes() + value);
+                        break;
+                    case 'months':
+                        endDate.setMonth(startDate.getMonth() + value);
+                        break;
+                    case 'years':
+                        endDate.setFullYear(startDate.getFullYear() + value);
                         break;
                 }
 

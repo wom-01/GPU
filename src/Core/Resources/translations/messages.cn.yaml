@@ -188,7 +188,7 @@ pteroca:
     payment_expired: 此支付已过期，无法继续。请创建新的支付。
     current_balance: 当前余额
     payment_provider_information: 支付提供商信息
-    payment_provider_details: '支付由 Stripe 安全处理。请输入您想充值的金额，然后点击“充值”。'
+    payment_provider_details: '支持支付宝和微信支付。请输入充值金额并选择支付方式。'
     payment_is_not_configured: 支付系统未配置。请联系管理员。
     recharge_description: 充值您的账户余额
     amount_hint: 输入您想要充值的金额。
@@ -231,6 +231,8 @@ pteroca:
     description: 产品描述
     hours: 小时
     minutes: 分钟
+    months: 月
+    years: 年
     minute_short: 分
     on_demand: 按需
     price_calculation: 价格计算
@@ -855,6 +857,8 @@ pteroca:
       days: 天
       hours: 小时
       minutes: 分钟
+      months: 月
+      years: 年
       price_preview_per: '每'
       price_preview_per_slot: '每槽位'
       server_product: 服务器产品
@@ -1159,6 +1163,9 @@ pteroca:
         pterodactyl_api_key: Pterodactyl面板的应用API密钥。用户和服务器的创建、暂停及删除必需。
         stripe_secret_key: Stripe密钥（以sk_开头）。支付必需。保密。
         stripe_payment_methods: '逗号分隔的支付方式（如card,bank_transfer,klarna）。结账时显示的选项。'
+        epay_url: 易支付平台接口地址，例如 https://pay.example.com。
+        epay_pid: 易支付商户 ID。
+        epay_key: 易支付商户密钥，请妥善保管。
         internal_currency_name: 虚拟货币名称（如硬币、积分、代币）。显示在余额、定价和邮件中。
         currency_name: 真实货币代码（USD、EUR、GBP、PLN）。显示在结账和收据中。需匹配Stripe支持。
         minimum_topup_amount: '允许用于余额充值的最低金额。用户不能添加少于此值的金额。必须大于0。'
@@ -1466,7 +1473,7 @@ pteroca:
       products: 产品
       settings: 设置
       general: 常规
-      pterodactyl: 翼龙
+      pterodactyl: 界云
       appearance: 外观
       security: 安全
       payment_gateways: 支付网关
@@ -1723,6 +1730,9 @@ pteroca:
     payment_settings: 支付设置
     stripe_secret_key: 'Stripe 密钥'
     stripe_secret_key_help: '输入您的 Stripe 账户密钥（可选，稍后可设置）。'
+    epay_url: 易支付接口地址
+    epay_pid: 易支付商户 ID
+    epay_key: 易支付商户密钥
     currency: 货币
     currency_help: 输入支付使用的货币名称。
     internal_currency_name: 内部货币名称

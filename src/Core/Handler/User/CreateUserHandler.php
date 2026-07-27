@@ -23,6 +23,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class CreateUserHandler implements CommandHandlerInterface
 {
+    private const GPU_STORE_MODE = true;
+
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly UserRepository $userRepository,
@@ -99,25 +101,28 @@ class CreateUserHandler implements CommandHandlerInterface
             $hasApiKey = false;
             $createdWithoutApiKey = false;
 
-            try {
-                $pterodactylAccount = $this->pterodactylAccountService->createPterodactylAccount($user, $command->password);
-            } catch (Exception $exception) {
-                $message = 'Could not create Pterodactyl account: ' . $exception->getMessage();
+            $pterodactylAccount = null;
+            if (!self::GPU_STORE_MODE) {
+                try {
+                    $pterodactylAccount = $this->pterodactylAccountService->createPterodactylAccount($user, $command->password);
+                } catch (Exception $exception) {
+                    $message = 'Could not create Pterodactyl account: ' . $exception->getMessage();
 
-                $this->eventDispatcher->dispatch(
-                    new UserCreationProcessFailedEvent(
-                        $message,
-                        $command->email,
-                        $command->roleName,
-                        new DateTimeImmutable(),
-                        $context
-                    )
-                );
+                    $this->eventDispatcher->dispatch(
+                        new UserCreationProcessFailedEvent(
+                            $message,
+                            $command->email,
+                            $command->roleName,
+                            new DateTimeImmutable(),
+                            $context
+                        )
+                    );
 
-                throw new RuntimeException($message);
+                    throw new RuntimeException($message);
+                }
             }
 
-            if (!empty($pterodactylAccount->id)) {
+            if ($pterodactylAccount !== null && !empty($pterodactylAccount->id)) {
                 $user->setPterodactylUserId($pterodactylAccount->id);
                 $hasPterodactylAccount = true;
 

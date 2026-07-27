@@ -20,7 +20,8 @@ readonly class LocaleSubscriber implements EventSubscriberInterface
         $localeSetting = $this->settingService->getSetting(SettingEnum::LOCALE->value);
 
         if ($localeSetting) {
-            $request->setLocale($localeSetting);
+            // "cn" is the project's Chinese catalogue name, but ICU requires a valid locale.
+            $request->setLocale($localeSetting === 'cn' ? 'zh_CN' : $localeSetting);
         }
     }
 

@@ -97,6 +97,10 @@ readonly class StoreService
 
     public function getProductEggs(Product $product): array
     {
+        if (!empty($_ENV['DGM_API_URL'] ?? getenv('DGM_API_URL'))) {
+            return [['id' => 1, 'name' => 'GPU Compute Environment']];
+        }
+
         $eggs = $this->pterodactylApplicationService
             ->getApplicationApi()
             ->nestEggs()
@@ -124,6 +128,10 @@ readonly class StoreService
 
     public function productHasNodeWithResources(Product $product): bool
     {
+        if (!empty($_ENV['DGM_API_URL'] ?? getenv('DGM_API_URL'))) {
+            return true;
+        }
+
         foreach ($product->getNodes() as $node) {
             $node = $this->pterodactylApplicationService
                 ->getApplicationApi()
@@ -169,18 +177,21 @@ readonly class StoreService
         ?int $slots = null
     ): void
     {
-        if (empty($server) && (empty($eggId) || !in_array($eggId, $product->getEggs()))) {
-            throw new NotFoundHttpException($this->translator->trans('pteroca.store.egg_not_found'));
-        }
+        $gpuStoreMode = !empty($_ENV['DGM_API_URL'] ?? getenv('DGM_API_URL'));
+        if (!$gpuStoreMode) {
+            if (empty($server) && (empty($eggId) || !in_array($eggId, $product->getEggs()))) {
+                throw new NotFoundHttpException($this->translator->trans('pteroca.store.egg_not_found'));
+            }
 
-        if (!empty($eggId) && empty($server)) {
-            $validEggs = $this->getProductEggs($product);
-            $validEggIds = array_column($validEggs, 'id');
+            if (!empty($eggId) && empty($server)) {
+                $validEggs = $this->getProductEggs($product);
+                $validEggIds = array_column($validEggs, 'id');
 
-            if (!in_array($eggId, $validEggIds)) {
-                throw new NotFoundHttpException(
-                    $this->translator->trans('pteroca.store.egg_not_found')
-                );
+                if (!in_array($eggId, $validEggIds)) {
+                    throw new NotFoundHttpException(
+                        $this->translator->trans('pteroca.store.egg_not_found')
+                    );
+                }
             }
         }
 
